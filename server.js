@@ -4,9 +4,7 @@ const KEY=process.env.YT_KEY,rooms=new Map(),cache=new Map();
 const {MongoClient}=require('mongodb');
 // without MONGODB_URI everything still works, but is kept in memory only
 let col=null;
-// if(process.env.MONGODB_URI){const c=new MongoClient(process.env.MONGODB_URI,{serverSelectionTimeoutMS:8000});col=c.db('sathsur').collection('rooms');
-//   c.connect().then(()=>console.log('MongoDB connected'),e=>console.error('MongoDB error:',e.message))}
-if(true){const c=new MongoClient("mongodb+srv://akashtrial2003_db_user:musicsun1810@sathsursathsun.wm2hpzb.mongodb.net/",{serverSelectionTimeoutMS:8000});col=c.db('sathsur').collection('rooms');
+if(process.env.MONGODB_URI){const c=new MongoClient(process.env.MONGODB_URI,{serverSelectionTimeoutMS:8000});col=c.db('sathsur').collection('rooms');
   c.connect().then(()=>console.log('MongoDB connected'),e=>console.error('MongoDB error:',e.message))}
 async function load(code,R){
   if(!col)return;
@@ -21,25 +19,26 @@ function save(code,R){
     col.replaceOne({_id:code},{list,i,repeat,source,likes,chat,pos,played:[...R.played].slice(-2000),updated:new Date()},{upsert:true})
       .catch(e=>console.error('save failed:',e.message))},1000);
 }
-const norm=t=>t.split(/[|(\[\-:]/)[0].toLowerCase().trim()||t;
+const norm=t=>t.toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g,'').replace(/official|full|video|song|audio|lyrical|lyrics?|hd|4k/g,'').split('|').slice(0,2).join('').replace(/[^\p{L}\p{M}\p{N}]/gu,'')||t;
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const clean=s=>s&&/^[\w-]{11}$/.test(s.v)?{v:s.v,t:String(s.t).slice(0,150),a:String(s.a||'').slice(0,60)}:null;
-async function search(q){
+// exact = what the person typed: show YouTube's own ranking, filter nothing
+async function search(q,exact){
   if(!KEY)throw new Error('Server par YT_KEY set nahi hai');
-  if(cache.has(q))return cache.get(q);
-  const r=await fetch('https://www.googleapis.com/youtube/v3/search?'+new URLSearchParams({part:'snippet',type:'video',videoCategoryId:'10',videoEmbeddable:'true',videoSyndicated:'true',maxResults:'50',regionCode:'IN',q,key:KEY}));
+  const ck=(exact?'!':'')+q;if(cache.has(ck))return cache.get(ck);
+  const r=await fetch('https://www.googleapis.com/youtube/v3/search?'+new URLSearchParams({part:'snippet',type:'video',videoEmbeddable:'true',maxResults:'50',...(exact?{}:{videoCategoryId:'10'}),regionCode:'IN',q,key:KEY}));
   const j=await r.json();if(!r.ok)throw new Error(j.error.message);
   const seen=new Set(),items=[];
   for(const i of j.items){const t=i.snippet.title,k=norm(t);
-    if(/jukebox|non.?stop|mashup|full album|top \d+|#shorts/i.test(t)||seen.has(k))continue;
+    if(!exact&&(/jukebox|non.?stop|mashup|full album|top \d+|#shorts/i.test(t)||seen.has(k)))continue;
     seen.add(k);items.push({v:i.id.videoId,t,a:i.snippet.channelTitle})}
-  cache.set(q,items);return items;
+  cache.set(ck,items);return items;
 }
 const server=http.createServer(async(req,res)=>{
   const u=new URL(req.url,'http://x');
   if(u.pathname==='/search'){
     let code=200,body;
-    try{body=await search((u.searchParams.get('q')||'').slice(0,100))}catch(e){code=502;body={error:e.message.replace(/<[^>]*>/g,'')}}
+    try{body=await search((u.searchParams.get('q')||'').slice(0,100),u.searchParams.has('exact'))}catch(e){code=502;body={error:e.message.replace(/<[^>]*>/g,'')}}
     res.writeHead(code,{'content-type':'application/json'});return res.end(JSON.stringify(body));
   }
   res.writeHead(200,{'content-type':'text/html; charset=utf-8','referrer-policy':'strict-origin-when-cross-origin'});
