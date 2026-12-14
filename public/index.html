@@ -1,93 +1,113 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Same Song</title>
+<title>SathvSur · Sath Sun</title>
+<link href="https://fonts.googleapis.com/css2?family=Rozha+One&family=Hind:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#f3e9f1;--ink:#2e1633;--card:#fff;--me:#e0527a}
-@media(prefers-color-scheme:dark){:root{--bg:#24102a;--ink:#f6e8f4;--card:#3b2043}}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{max-width:30rem;margin:auto;padding:1rem;text-align:center}
-h1{font:400 2rem Georgia,serif;margin:.5rem}
-button,input{font:inherit;border:0;border-radius:2rem;padding:.7rem 1.1rem;background:var(--card);color:var(--ink);box-sizing:border-box}
-button{cursor:pointer;font-weight:600}
-.go{background:var(--me);color:#fff}
-.row{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin:.7rem 0}
-.row input[type=text]{flex:1;min-width:0}
-#yt{width:100%;aspect-ratio:16/9;min-height:200px}
-input[type=range]{width:100%;padding:0;accent-color:var(--me)}
-#results button{display:flex;gap:.7rem;align-items:center;width:100%;text-align:left;border-radius:.7rem;padding:.4rem;margin:.35rem 0}
-#results img{width:5rem;border-radius:.4rem}
+:root{color-scheme:dark;--bg:#0f3a3d;--deep:#0a2a2c;--paper:#fbf1d9;--gold:#ffb627;--rani:#d6246e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--paper);font:16px/1.5 Hind,system-ui,sans-serif}
+main{max-width:32rem;margin:auto;padding:1rem 1rem 11rem}
+h1{font:400 2.8rem/1.1 "Rozha One",serif;margin:.5rem 0 0;color:var(--gold)}
+h2{font:400 1.4rem "Rozha One",serif;margin:1.5rem 0 .5rem}
+button,input{font:inherit;border:0;border-radius:.5rem;padding:.65rem .9rem;min-width:0}
+button{cursor:pointer;font-weight:600;background:var(--deep);color:var(--paper)}
+input{background:var(--paper);color:#0a2a2c;width:100%}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold)}
+.gold{background:var(--gold);color:#23180a}
+.row{display:flex;gap:.5rem;margin:.6rem 0;align-items:center}
+.deck{background:var(--paper);padding:.6rem .6rem .3rem;border-radius:.9rem;border-bottom:.5rem solid var(--rani);margin-top:.8rem}
+#yt{display:block;width:100%;aspect-ratio:16/9;min-height:200px;border-radius:.4rem}
+#title{color:#23180a;font-weight:600;margin:.4rem 0;text-align:center}
+.tapes button{display:flex;justify-content:space-between;width:100%;text-align:left;font:400 1.25rem "Rozha One",serif;margin-bottom:.3rem;border-radius:.3rem;border-left:2.5rem double var(--deep);color:#23180a}
+.songs button{display:flex;gap:.7rem;align-items:center;width:100%;text-align:left;background:none;color:var(--paper);padding:.35rem 0;font-weight:400}
+.songs img{width:4.5rem;aspect-ratio:16/9;object-fit:cover;border-radius:.3rem}
+.songs .on{color:var(--gold);font-weight:600}
+#bar{position:fixed;bottom:0;left:0;right:0;background:var(--deep);border-top:2px solid var(--gold);padding:.5rem 1rem calc(.5rem + env(safe-area-inset-bottom))}
+#bar>*{max-width:30rem;margin-inline:auto}
+#bar .row{justify-content:center;gap:1.2rem}
+#play{width:5.5rem;border-radius:2rem}
+input[type=range]{padding:0;background:none;accent-color:var(--gold)}
+#time{font-size:.85rem;text-align:center}
 [hidden]{display:none!important}
 </style></head><body><main>
-<h1>Same Song</h1>
+<h1>SathvSur</h1>
+<div>Sath Sun</div>
 <section id="home">
-<p>Listen together, from the first note to the last.</p>
-<p id="warn"></p>
-<div class="row"><button class="go" id="create">Create room</button></div>
-<div class="row"><input type="text" id="code" placeholder="Room code" maxlength="6"><button id="join">Join</button></div>
+<h2>Ek gaana, do log</h2>
+<div class="row"><button class="gold" id="create">Create room</button></div>
+<div class="row"><input id="code" placeholder="Room code" maxlength="6"><button id="join">Join</button></div>
 </section>
+<button class="gold" id="enter" hidden>Tap to enter the room</button>
 <section id="room" hidden>
-<p>Room <b id="rc"></b> · <span id="who" role="status">Connecting…</span></p>
-<div class="row"><input type="text" id="link" readonly aria-label="Invite link"><button id="invite">Copy invite link</button></div>
-<div><div id="yt"></div></div>
-<p id="title" role="status">Search for a song to start</p>
-<input type="range" id="seek" min="0" max="1000" value="0" aria-label="Song position">
-<div class="row"><button id="restart">From the start</button><button class="go" id="play">Play / Pause</button></div>
-<form class="row" id="form"><input type="text" id="q" placeholder="Song name or YouTube link"><button class="go">Search</button></form>
-<div class="row" id="cats"></div>
-<div id="results"></div>
+<div class="row"><span style="flex:1">Room <b id="rc"></b><br><span id="who" role="status">Connecting…</span></span><button id="invite">Copy invite link</button></div>
+<input id="link" readonly aria-label="Invite link">
+<div class="deck"><div id="yt"></div><p id="title" role="status">Neeche se koi playlist chuno</p></div>
+<form class="row" id="form"><input id="q" placeholder="Song, singer, film ya YouTube link"><button class="gold">Search</button></form>
+<div id="results" class="songs"></div>
+<h2>Playlists</h2>
+<div class="tapes" id="cats"></div>
+<h2 id="qh" hidden>Is playlist mein</h2>
+<div id="queue" class="songs"></div>
 </section>
-<button class="go" id="enter" hidden>Tap to enter the room</button>
 </main>
+<div id="bar" hidden>
+<input type="range" id="seek" min="0" max="1000" value="0" aria-label="Song position">
+<div id="time">0:00 / 0:00</div>
+<div class="row"><button id="prev">Previous</button><button class="gold" id="play">Play</button><button id="next">Next</button></div>
+</div>
 <script>
-const $=i=>document.getElementById(i),me=Math.random().toString(36).slice(2);
-const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let room,ws,player,ready=false,state=null,loaded='',timer,offset=0;
-const now=()=>Date.now()+offset;
-const params=()=>new URLSearchParams(location.hash.slice(1));
-const hosted=location.protocol.startsWith('http');
-if(!hosted)$('warn').textContent='Yeh file seedha kholne par nahi chalegi. Pehle isse server par deploy karo.';
-function go(code){if(!hosted)return;room=code;location.hash='room='+code;$('home').hidden=true;$('enter').hidden=true;$('room').hidden=false;$('rc').textContent=code;$('link').value=location.href;start()}
+const $=i=>document.getElementById(i);
+let room,ws,player,ready=false,state=null,loaded='',timer,offset=0,shownRev=0;
+const now=()=>Date.now()+offset,cur=()=>state.list[state.i];
+const hash=()=>new URLSearchParams(location.hash.slice(1)).get('room');
+function go(code){room=code;location.hash='room='+code;$('home').hidden=$('enter').hidden=true;$('room').hidden=$('bar').hidden=false;$('rc').textContent=code;$('link').value=location.href;connect();
+const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s)}
 $('create').onclick=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';go([...crypto.getRandomValues(new Uint8Array(6))].map(n=>a[n%32]).join(''))};
 $('join').onclick=()=>{const c=$('code').value.trim().toUpperCase();if(c.length===6)go(c)};
-if(params().get('room')){$('home').hidden=true;$('enter').hidden=false;$('enter').onclick=()=>go(params().get('room'))}
+if(hash()){$('home').hidden=true;$('enter').hidden=false;$('enter').onclick=()=>go(hash())}
 function connect(){
 ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?room='+room);
 ws.onmessage=e=>{const d=JSON.parse(e.data);
-if(d.type==='count'){$('who').textContent=d.n>1?'Partner is here':'Waiting for your partner';return}
-offset=d.now-Date.now();if(d.state){state=d.state;apply()}};
+if(d.type==='count'){$('who').textContent=d.n>1?'Dono saath ho':'Partner ka wait hai';return}
+offset=d.now-Date.now();if(d.state){state=d.state;drawQueue();apply()}};
 ws.onclose=()=>{$('who').textContent='Reconnecting…';setTimeout(connect,2000)}}
-function start(){connect();
-const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s)}
 window.onYouTubeIframeAPIReady=()=>{player=new YT.Player('yt',{width:'100%',playerVars:{playsinline:1,controls:0,rel:0,disablekb:1},events:{
 onReady:()=>{ready=true;apply()},
-onError:()=>$('title').textContent='This video can’t play here. Pick another result.',
-onAutoplayBlocked:()=>{$('title').textContent='Tap the video once to join in'}}})};
+onStateChange:e=>{if(e.data===0)step(1,true)},
+onError:()=>{$('title').textContent='Yeh video yahan nahi chalta, next laga rahe hain';step(1,true)},
+onAutoplayBlocked:()=>{$('title').textContent='Join karne ke liye video par ek baar tap karo'}}})};
+function send(list,i,playing,pos,auto){if(!ws||ws.readyState!==1){$('title').textContent='Connect ho raha hai, dobara tap karo';return}
+ws.send(JSON.stringify({list,i,playing,pos,auto,rev:state&&state.rev}))}
+function step(n,auto){if(!state)return;const len=state.list.length;send(state.list,(state.i+n+len)%len,true,0,auto)}
 const target=()=>state.playing?Math.max(0,state.pos+(now()-state.at)/1000):state.pos;
-function send(v,title,playing,pos){if(!ws||ws.readyState!==1){$('title').textContent='Server se connect ho raha hai, dobara tap karo';return}
-ws.send(JSON.stringify({v,t:title,playing,pos}))}
-function apply(){if(!ready||!state)return;clearTimeout(timer);$('title').textContent=state.t;
-const wait=state.playing?state.at-now():0,fresh=loaded!==state.v;loaded=state.v;
-if(wait>0){if(fresh)player.cueVideoById(state.v,state.pos);else{player.pauseVideo();player.seekTo(state.pos,true)}timer=setTimeout(apply,wait);return}
-if(!state.playing){if(fresh)player.cueVideoById(state.v,state.pos);else{player.pauseVideo();player.seekTo(state.pos,true)}return}
-if(fresh||player.getPlayerState()===5)player.loadVideoById(state.v,target());else{player.seekTo(target(),true);player.playVideo()}}
-setInterval(()=>{if(!ready||!state)return;const d=player.getDuration(),p=player.getCurrentTime(),s=player.getPlayerState();
-if(d&&document.activeElement!==$('seek'))$('seek').value=p/d*1000;
-if(state.playing&&s===1&&Math.abs(p-target())>1&&target()<d)player.seekTo(target(),true)},1000);
-$('play').onclick=()=>{if(!ready||!state)return;
-if(state.playing&&player.getPlayerState()!==1){apply();return}
-send(state.v,state.t,!state.playing,player.getCurrentTime()||0)};
-$('restart').onclick=()=>state&&send(state.v,state.t,true,0);
-$('seek').onchange=e=>ready&&state&&send(state.v,state.t,state.playing,e.target.value/1000*player.getDuration());
+function apply(){if(!ready||!state)return;clearTimeout(timer);const s=cur();$('title').textContent=s.t;$('play').textContent=state.playing?'Pause':'Play';
+const wait=state.playing?state.at-now():0,key=s.v+':'+state.i,fresh=loaded!==key;loaded=key;
+if(wait>0||!state.playing){if(fresh)player.cueVideoById(s.v,state.pos);else{player.pauseVideo();player.seekTo(state.pos,true)}
+if(wait>0)timer=setTimeout(apply,wait);return}
+if(fresh||[0,5,-1].includes(player.getPlayerState()))player.loadVideoById(s.v,target());else{player.seekTo(target(),true);player.playVideo()}}
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+setInterval(()=>{if(!ready||!state)return;const d=player.getDuration()||0,p=player.getCurrentTime()||0;
+$('time').textContent=fmt(p)+' / '+fmt(d);if(d&&document.activeElement!==$('seek'))$('seek').value=p/d*1000;
+if(state.playing&&player.getPlayerState()===1&&Math.abs(p-target())>1.2&&target()<d)player.seekTo(target(),true)},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)apply()});
+$('play').onclick=()=>{if(!ready||!state)return;if(state.playing&&player.getPlayerState()!==1){apply();return}
+send(state.list,state.i,!state.playing,player.getCurrentTime()||0)};
+$('next').onclick=()=>step(1);
+$('prev').onclick=()=>{if(!ready||!state)return;if(player.getCurrentTime()>4)send(state.list,state.i,true,0);else step(-1)};
+$('seek').onchange=e=>ready&&state&&send(state.list,state.i,state.playing,e.target.value/1000*player.getDuration());
 $('invite').onclick=async()=>{const f=$('link');f.select();try{await navigator.clipboard.writeText(f.value)}catch(e){document.execCommand('copy')}$('invite').textContent='Copied'};
-async function search(q){const box=$('results');
-const link=q.match(/(?:youtu\.be\/|[?&]v=|shorts\/)([\w-]{11})/);if(link)return send(link[1],'Your link',true,0);
-box.textContent='Searching…';
-try{const r=await fetch('/search?q='+encodeURIComponent(q));const items=await r.json();if(!r.ok)throw new Error(items.error);
-box.replaceChildren(...items.map(i=>{const b=document.createElement('button'),img=new Image(),s=document.createElement('span');
-img.src=i.img;img.alt='';s.textContent=new DOMParser().parseFromString(i.t,'text/html').body.textContent;b.append(img,s);
-b.onclick=()=>{send(i.v,s.textContent,true,0);scrollTo(0,0)};return b}))}
-catch(e){box.textContent='Search failed: '+e.message.replace(/<[^>]*>/g,'')}}
-$('form').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q)search(q)};
-[['Bollywood hits','latest bollywood songs'],['Old Hindi','old hindi classic songs'],['90s Hindi','90s hindi romantic songs'],['English','english love songs official'],['Rajasthani','rajasthani songs'],['Punjabi','punjabi songs'],['Marathi','marathi songs'],['Gujarati','gujarati songs'],['Bhojpuri','bhojpuri songs'],['Tamil','tamil songs'],['Bengali','bengali songs']].forEach(([n,q])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>search(q);$('cats').append(b)});
+const decode=t=>new DOMParser().parseFromString(t,'text/html').body.textContent;
+function row(song,on,click){const b=document.createElement('button'),img=new Image(),s=document.createElement('span');
+img.src='https://i.ytimg.com/vi/'+song.v+'/mqdefault.jpg';img.alt='';s.textContent=decode(song.t);if(on)b.className='on';b.append(img,s);b.onclick=click;return b}
+function drawQueue(){$('qh').hidden=false;$('queue').replaceChildren(...state.list.map((s,i)=>row(s,i===state.i,()=>send(state.list,i,true,0))))}
+async function fetchSongs(q){const r=await fetch('/search?q='+encodeURIComponent(q)),j=await r.json();if(!r.ok)throw new Error(j.error);return j.map(s=>({v:s.v,t:decode(s.t)}))}
+async function run(q,autoplay){const box=$('results');box.textContent='Dhoond rahe hain…';
+try{const items=await fetchSongs(q);if(!items.length){box.textContent='Kuch nahi mila, kuch aur likho';return}
+if(autoplay){box.textContent='';send([...items].sort(()=>Math.random()-.5),0,true,0);document.querySelector('.deck').scrollIntoView()}
+else box.replaceChildren(...items.map((s,i)=>row(s,false,()=>{send(items,i,true,0);box.textContent='';scrollTo(0,0)})))}
+catch(e){box.textContent='Search fail hua: '+e.message.replace(/<[^>]*>/g,'')}}
+$('form').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;const m=q.match(/(?:youtu\.be\/|[?&]v=|shorts\/)([\w-]{11})/);
+if(m)send([{v:m[1],t:'Tumhara link'}],0,true,0);else run(q)};
+[['Evergreen 90s','90s evergreen hindi songs'],['Love dose','bollywood romantic songs'],['Fall in love','new hindi love songs arijit singh'],['Party','bollywood party dance songs'],['Travelling','hindi road trip songs'],['2000s hits','2000s bollywood hit songs'],['New Bollywood','new bollywood songs 2026'],['Purane sadabahar','kishore kumar lata mangeshkar old songs'],['English love','english love songs official video'],['Rajasthani','rajasthani folk songs'],['Punjabi','punjabi hit songs']].forEach(([n,q],i)=>{const b=document.createElement('button');b.textContent=n;b.style.background=['#ffb627','#f48fb1','#fbf1d9','#8fd3c1'][i%4];b.onclick=()=>run(q,true);$('cats').append(b)});
 </script></body></html>
