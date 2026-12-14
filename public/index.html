@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Same Song</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3e9f1;--ink:#2e1633;--card:#fff;--me:#e0527a}
+@media(prefers-color-scheme:dark){:root{--bg:#24102a;--ink:#f6e8f4;--card:#3b2043}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem;text-align:center}
+h1{font:400 2rem Georgia,serif;margin:.5rem}
+button,input{font:inherit;border:0;border-radius:2rem;padding:.7rem 1.1rem;background:var(--card);color:var(--ink);box-sizing:border-box}
+button{cursor:pointer;font-weight:600}
+.go{background:var(--me);color:#fff}
+.row{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin:.7rem 0}
+.row input[type=text]{flex:1;min-width:0}
+#yt{width:100%;aspect-ratio:16/9;min-height:200px}
+input[type=range]{width:100%;padding:0;accent-color:var(--me)}
+#results button{display:flex;gap:.7rem;align-items:center;width:100%;text-align:left;border-radius:.7rem;padding:.4rem;margin:.35rem 0}
+#results img{width:5rem;border-radius:.4rem}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Same Song</h1>
+<section id="home">
+<p>Listen together, from the first note to the last.</p>
+<p id="warn"></p>
+<div class="row"><button class="go" id="create">Create room</button></div>
+<div class="row"><input type="text" id="code" placeholder="Room code" maxlength="6"><button id="join">Join</button></div>
+</section>
+<section id="room" hidden>
+<p>Room <b id="rc"></b> · <span id="who" role="status">Connecting…</span></p>
+<div class="row"><input type="text" id="link" readonly aria-label="Invite link"><button id="invite">Copy invite link</button></div>
+<div><div id="yt"></div></div>
+<p id="title" role="status">Search for a song to start</p>
+<input type="range" id="seek" min="0" max="1000" value="0" aria-label="Song position">
+<div class="row"><button id="restart">From the start</button><button class="go" id="play">Play / Pause</button></div>
+<form class="row" id="form"><input type="text" id="q" placeholder="Song name or YouTube link"><button class="go">Search</button></form>
+<div class="row" id="cats"></div>
+<div id="results"></div>
+</section>
+<button class="go" id="enter" hidden>Tap to enter the room</button>
+</main>
+<script>
+const $=i=>document.getElementById(i),me=Math.random().toString(36).slice(2);
+const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let room,ws,player,ready=false,state=null,loaded='',timer,offset=0;
+const now=()=>Date.now()+offset;
+const params=()=>new URLSearchParams(location.hash.slice(1));
+const hosted=location.protocol.startsWith('http');
+if(!hosted)$('warn').textContent='Yeh file seedha kholne par nahi chalegi. Pehle isse server par deploy karo.';
+function go(code){if(!hosted)return;room=code;location.hash='room='+code;$('home').hidden=true;$('enter').hidden=true;$('room').hidden=false;$('rc').textContent=code;$('link').value=location.href;start()}
+$('create').onclick=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';go([...crypto.getRandomValues(new Uint8Array(6))].map(n=>a[n%32]).join(''))};
+$('join').onclick=()=>{const c=$('code').value.trim().toUpperCase();if(c.length===6)go(c)};
+if(params().get('room')){$('home').hidden=true;$('enter').hidden=false;$('enter').onclick=()=>go(params().get('room'))}
+function connect(){
+ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?room='+room);
+ws.onmessage=e=>{const d=JSON.parse(e.data);
+if(d.type==='count'){$('who').textContent=d.n>1?'Partner is here':'Waiting for your partner';return}
+offset=d.now-Date.now();if(d.state){state=d.state;apply()}};
+ws.onclose=()=>{$('who').textContent='Reconnecting…';setTimeout(connect,2000)}}
+function start(){connect();
+const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s)}
+window.onYouTubeIframeAPIReady=()=>{player=new YT.Player('yt',{width:'100%',playerVars:{playsinline:1,controls:0,rel:0,disablekb:1},events:{
+onReady:()=>{ready=true;apply()},
+onError:()=>$('title').textContent='This video can’t play here. Pick another result.',
+onAutoplayBlocked:()=>{$('title').textContent='Tap the video once to join in'}}})};
+const target=()=>state.playing?Math.max(0,state.pos+(now()-state.at)/1000):state.pos;
+function send(v,title,playing,pos){if(!ws||ws.readyState!==1){$('title').textContent='Server se connect ho raha hai, dobara tap karo';return}
+ws.send(JSON.stringify({v,t:title,playing,pos}))}
+function apply(){if(!ready||!state)return;clearTimeout(timer);$('title').textContent=state.t;
+const wait=state.playing?state.at-now():0,fresh=loaded!==state.v;loaded=state.v;
+if(wait>0){if(fresh)player.cueVideoById(state.v,state.pos);else{player.pauseVideo();player.seekTo(state.pos,true)}timer=setTimeout(apply,wait);return}
+if(!state.playing){if(fresh)player.cueVideoById(state.v,state.pos);else{player.pauseVideo();player.seekTo(state.pos,true)}return}
+if(fresh||player.getPlayerState()===5)player.loadVideoById(state.v,target());else{player.seekTo(target(),true);player.playVideo()}}
+setInterval(()=>{if(!ready||!state)return;const d=player.getDuration(),p=player.getCurrentTime(),s=player.getPlayerState();
+if(d&&document.activeElement!==$('seek'))$('seek').value=p/d*1000;
+if(state.playing&&s===1&&Math.abs(p-target())>1&&target()<d)player.seekTo(target(),true)},1000);
+$('play').onclick=()=>{if(!ready||!state)return;
+if(state.playing&&player.getPlayerState()!==1){apply();return}
+send(state.v,state.t,!state.playing,player.getCurrentTime()||0)};
+$('restart').onclick=()=>state&&send(state.v,state.t,true,0);
+$('seek').onchange=e=>ready&&state&&send(state.v,state.t,state.playing,e.target.value/1000*player.getDuration());
+$('invite').onclick=async()=>{const f=$('link');f.select();try{await navigator.clipboard.writeText(f.value)}catch(e){document.execCommand('copy')}$('invite').textContent='Copied'};
+async function search(q){const box=$('results');
+const link=q.match(/(?:youtu\.be\/|[?&]v=|shorts\/)([\w-]{11})/);if(link)return send(link[1],'Your link',true,0);
+box.textContent='Searching…';
+try{const r=await fetch('/search?q='+encodeURIComponent(q));const items=await r.json();if(!r.ok)throw new Error(items.error);
+box.replaceChildren(...items.map(i=>{const b=document.createElement('button'),img=new Image(),s=document.createElement('span');
+img.src=i.img;img.alt='';s.textContent=new DOMParser().parseFromString(i.t,'text/html').body.textContent;b.append(img,s);
+b.onclick=()=>{send(i.v,s.textContent,true,0);scrollTo(0,0)};return b}))}
+catch(e){box.textContent='Search failed: '+e.message.replace(/<[^>]*>/g,'')}}
+$('form').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q)search(q)};
+[['Bollywood hits','latest bollywood songs'],['Old Hindi','old hindi classic songs'],['90s Hindi','90s hindi romantic songs'],['English','english love songs official'],['Rajasthani','rajasthani songs'],['Punjabi','punjabi songs'],['Marathi','marathi songs'],['Gujarati','gujarati songs'],['Bhojpuri','bhojpuri songs'],['Tamil','tamil songs'],['Bengali','bengali songs']].forEach(([n,q])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>search(q);$('cats').append(b)});
+</script></body></html>
