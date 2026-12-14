@@ -1,1 +1,1 @@
-{"name":"samesong","version":"1.0.0","scripts":{"start":"node server.js"},"dependencies":{"ws":"^8.18.0"},"engines":{"node":">=18"}}
+{"name":"sathvsur","version":"2.0.0","scripts":{"start":"node server.js"},"dependencies":{"ws":"^8.18.0"},"engines":{"node":">=18"}}
